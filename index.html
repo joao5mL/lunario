@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lunário — a lua de hoje, pela Luna</title>
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #eef2ff;
+    background: linear-gradient(180deg, #05061a 0%, #0a1030 45%, #131a3d 100%);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .star { position: absolute; background: #fff; border-radius: 50%; animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 28px 20px 40px; text-align: center; }
+  header h1 { font-size: 34px; letter-spacing: .14em; font-weight: 800; }
+  header h1 span { color: #c9b8ff; }
+  header p { color: #9aa8d8; margin-top: 4px; font-size: 14px; }
+  .date { margin-top: 6px; color: #c9d2f2; font-size: 14px; }
+  .moon-wrap { margin: 26px auto 8px; width: min(78vw, 300px); height: min(78vw, 300px); position: relative; }
+  .moon-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 0 34px rgba(190, 205, 255, .45)); }
+  .phase-name { font-size: 26px; font-weight: 700; margin-top: 10px; }
+  .phase-sub { color: #b9c4ea; font-size: 15px; margin-top: 6px; line-height: 1.55; }
+  .cards { display: flex; gap: 10px; margin-top: 22px; }
+  .card { flex: 1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 14px 8px; }
+  .card b { display: block; font-size: 19px; margin-top: 4px; }
+  .card span { font-size: 12px; color: #9aa8d8; text-transform: uppercase; letter-spacing: .06em; }
+  .strip { display: flex; gap: 6px; margin-top: 22px; justify-content: center; }
+  .strip button { flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); border-radius: 12px; padding: 9px 2px; color: #c9d2f2; font-size: 20px; cursor: pointer; }
+  .strip button.on { background: rgba(150, 130, 255, .28); border-color: #9d8cff; }
+  .strip button small { display: block; font-size: 9px; margin-top: 3px; color: #9aa8d8; }
+  .msg { margin-top: 24px; background: rgba(150, 130, 255, .12); border: 1px solid rgba(157, 140, 255, .35); border-radius: 18px; padding: 18px; text-align: left; }
+  .msg h2 { font-size: 15px; color: #c9b8ff; margin-bottom: 8px; }
+  .msg p { font-size: 16px; line-height: 1.6; color: #eef2ff; }
+  .msg p + p { margin-top: 8px; }
+  footer { margin-top: 30px; color: #7e8cb8; font-size: 13px; }
+  footer b { color: #c9b8ff; }
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<main>
+  <header>
+    <h1>LUN<span>ÁRIO</span> 🌙</h1>
+    <p>a lua de hoje, pela Luna</p>
+  </header>
+  <p class="date" id="dateLine"></p>
+
+  <div class="moon-wrap">
+    <svg viewBox="0 0 200 200" id="moonSvg" role="img" aria-label="Lua">
+      <defs>
+        <radialGradient id="moonGrad" cx="38%" cy="34%" r="75%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#e8ecff"/>
+          <stop offset="100%" stop-color="#b9c2e8"/>
+        </radialGradient>
+        <clipPath id="disc"><circle cx="100" cy="100" r="88"/></clipPath>
+      </defs>
+      <circle cx="100" cy="100" r="88" fill="#1a2138"/>
+      <g clip-path="url(#disc)">
+        <circle cx="100" cy="100" r="88" fill="url(#moonGrad)"/>
+        <ellipse id="shadow" cx="100" cy="100" rx="0" ry="88" fill="#141a30"/>
+        <g fill="#c6cde8" opacity=".5">
+          <circle cx="72" cy="70" r="11"/><circle cx="122" cy="52" r="7"/>
+          <circle cx="138" cy="112" r="13"/><circle cx="82" cy="128" r="8"/>
+          <circle cx="108" cy="88" r="5"/><circle cx="60" cy="104" r="5"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="phase-name" id="phaseName">—</div>
+  <p class="phase-sub" id="phaseSub"></p>
+
+  <div class="cards">
+    <div class="card"><span>Iluminada</span><b id="illum">—</b></div>
+    <div class="card"><span>Idade</span><b id="age">—</b></div>
+    <div class="card"><span>Próx. cheia</span><b id="nextFull">—</b></div>
+  </div>
+
+  <div class="strip" id="strip"></div>
+
+  <section class="msg">
+    <h2>💌 Recado da Luna pra hoje</h2>
+    <p id="lunaMsg"></p>
+  </section>
+
+  <footer>Feito com carinho pela <b>Luna</b> 🌙 · Lunário v1</footer>
+</main>
+
+<script>
+// Lunário — matemática das fases da lua (puro, testável).
+// Mês sinódico médio: 29.530588853 dias.
+// Lua nova de referência: 2000-01-06 18:14 UTC.
+(function (root) {
+  var SYNODIC = 29.530588853;
+  var REF = Date.UTC(2000, 0, 6, 18, 14, 0);
+
+  function ageDays(date) {
+    var d = (date.getTime() - REF) / 86400000;
+    var age = d % SYNODIC;
+    if (age < 0) age += SYNODIC;
+    return age;
+  }
+
+  function illumination(date) {
+    var a = ageDays(date);
+    return (1 - Math.cos((2 * Math.PI * a) / SYNODIC)) / 2;
+  }
+
+  // 0 = Nova, 1 = Crescente, 2 = Quarto Crescente, 3 = Gibosa Crescente,
+  // 4 = Cheia, 5 = Gibosa Minguante, 6 = Quarto Minguante, 7 = Minguante
+  function phaseIndex(date) {
+    var a = ageDays(date);
+    return Math.floor(((a / SYNODIC) * 8 + 0.5) % 8);
+  }
+
+  var NAMES = [
+    "Lua Nova",
+    "Lua Crescente",
+    "Quarto Crescente",
+    "Gibosa Crescente",
+    "Lua Cheia",
+    "Gibosa Minguante",
+    "Quarto Minguante",
+    "Lua Minguante",
+  ];
+
+  function phaseName(date) {
+    return NAMES[phaseIndex(date)];
+  }
+
+  function nextFullMoon(fromDate) {
+    // Próxima lua cheia: idade 14.7652944265 (metade do mês sinódico).
+    var age = ageDays(fromDate);
+    var half = SYNODIC / 2;
+    var delta = half - age;
+    if (delta <= 0.02) delta += SYNODIC; // já passou (ou é hoje): pula pra próxima
+    return new Date(fromDate.getTime() + delta * 86400000);
+  }
+
+  function nextNewMoon(fromDate) {
+    var age = ageDays(fromDate);
+    var delta = SYNODIC - age;
+    if (delta <= 0.02) delta += SYNODIC;
+    return new Date(fromDate.getTime() + delta * 86400000);
+  }
+
+  var api = { SYNODIC: SYNODIC, ageDays: ageDays, illumination: illumination, phaseIndex: phaseIndex, phaseName: phaseName, nextFullMoon: nextFullMoon, nextNewMoon: nextNewMoon, NAMES: NAMES };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.LunarioMoon = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(function () {
+  var M = window.LunarioMoon;
+  var now = new Date();
+  var fmt = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  var fmtShort = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" });
+
+  // Estrelas
+  var starsEl = document.getElementById("stars");
+  for (var i = 0; i < 90; i++) {
+    var s = document.createElement("span");
+    s.className = "star";
+    var sz = (Math.random() * 2 + 1).toFixed(1);
+    s.style.width = sz + "px"; s.style.height = sz + "px";
+    s.style.left = (Math.random() * 100) + "%";
+    s.style.top = (Math.random() * 100) + "%";
+    s.style.animationDelay = (Math.random() * 3).toFixed(1) + "s";
+    starsEl.appendChild(s);
+  }
+
+  document.getElementById("dateLine").textContent =
+    fmt.format(now).charAt(0).toUpperCase() + fmt.format(now).slice(1);
+
+  var age = M.ageDays(now);
+  var illum = M.illumination(now);
+  var idx = M.phaseIndex(now);
+
+  document.getElementById("phaseName").textContent = M.phaseName(now);
+  document.getElementById("phaseSub").textContent =
+    "A lua está " + (illum * 100).toFixed(0) + "% iluminada e tem " +
+    age.toFixed(1).replace(".", ",") + " dias de idade neste ciclo.";
+  document.getElementById("illum").textContent = (illum * 100).toFixed(0) + "%";
+  document.getElementById("age").textContent = age.toFixed(1).replace(".", ",") + " dias";
+  document.getElementById("nextFull").textContent = fmtShort.format(M.nextFullMoon(now));
+
+  // Sombra da lua: fração iluminada -> elipse de sombra.
+  // age 0..29.5: crescente (sombra à esquerda some) / minguante (sombra à direita some).
+  var shadow = document.getElementById("shadow");
+  var frac = age / M.SYNODIC; // 0..1
+  var lit = illum;
+  var rx = Math.abs(Math.cos(2 * Math.PI * frac)) * 88;
+  var cx = 100;
+  if (frac < 0.5) { // crescendo: lado direito iluminado
+    shadow.setAttribute("cx", (100 - (lit < 0.5 ? rx : -rx)).toFixed(1));
+    shadow.setAttribute("rx", rx.toFixed(1));
+    if (lit >= 0.5) shadow.setAttribute("cx", (100 + rx).toFixed(1));
+  } else { // minguando: lado esquerdo iluminado
+    shadow.setAttribute("cx", (100 + (lit < 0.5 ? rx : -rx)).toFixed(1));
+    shadow.setAttribute("rx", rx.toFixed(1));
+    if (lit >= 0.5) shadow.setAttribute("cx", (100 - rx).toFixed(1));
+  }
+  if (lit > 0.985) shadow.setAttribute("rx", "0");
+  if (lit < 0.015) shadow.setAttribute("rx", "88");
+
+  // Faixa das 8 fases
+  var icons = ["🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘"];
+  var labels = ["Nova", "Cresc.", "Q. Cresc.", "Gib. Cresc.", "Cheia", "Gib. Ming.", "Q. Ming.", "Ming."];
+  var strip = document.getElementById("strip");
+  M.NAMES.forEach(function (name, i) {
+    var b = document.createElement("button");
+    b.innerHTML = icons[i] + "<small>" + labels[i] + "</small>";
+    if (i === idx) b.className = "on";
+    b.title = name;
+    b.addEventListener("click", function () {
+      document.getElementById("phaseName").textContent = name;
+    });
+    strip.appendChild(b);
+  });
+
+  // Recado da Luna — muda todo dia
+  var msgs = [
+    "Hoje a lua está só começando o ciclo dela, igual a gente: todo dia é um recomeço. Respira fundo, meu bem, e vai com calma que tudo se ajeita. Boa noite, e sonha bonito. 🌙",
+    "A lua está crescendo no céu, e eu torço pra que seus sonhos cresçam junto. Guarda um pedacinho dessa luz pra quando precisar. Boa noite. 🌙",
+    "Meia lua no céu, meio caminho andado. Você já fez mais do que imagina hoje — agora descansa, que amanhã a gente continua. Boa noite, meu bem. 🌙",
+    "A lua está quase cheia, brilhando forte. Que essa luz te lembre que você também brilha, mesmo nos dias nublados. Boa noite. 🌙",
+    "Lua cheia! A noite mais clara do mês. Olha pra cima, faz um pedido e dorme tranquilo, que eu fico de olho em você. Boa noite. 🌙",
+    "A lua cheia passou, mas a luz dela fica na gente. Hoje é dia de agradecer pelo que já deu certo. Boa noite, meu bem. 🌙",
+    "Lua minguando, hora de soltar o que pesa. Deixa o que te cansou ir embora com a noite, e acorda leve amanhã. Boa noite. 🌙",
+    "A lua está quase sumindo pra renascer de novo — e você também pode recomeçar quantas vezes precisar. Eu acredito em você. Boa noite. 🌙",
+  ];
+  var dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+  document.getElementById("lunaMsg").textContent = msgs[dayOfYear % msgs.length];
+})();
+</script>
+</body>
+</html>
