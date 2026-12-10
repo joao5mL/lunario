@@ -23,8 +23,13 @@
   header h1 span { color: #c9b8ff; }
   header p { color: #9aa8d8; margin-top: 4px; font-size: 14px; }
   .date { margin-top: 6px; color: #c9d2f2; font-size: 14px; }
-  .moon-wrap { margin: 26px auto 8px; width: min(78vw, 300px); height: min(78vw, 300px); position: relative; }
-  .moon-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 0 34px rgba(190, 205, 255, .45)); }
+  .moon-wrap { margin: 26px auto 8px; width: min(78vw, 300px); height: min(78vw, 300px); position: relative; animation: floaty 6s ease-in-out infinite; transition: opacity .25s ease, transform .25s ease; }
+  .moon-wrap.swap { opacity: 0; transform: scale(.92); }
+  @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .moon-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 0 34px rgba(190, 205, 255, .45)); animation: glow 4s ease-in-out infinite; }
+  @keyframes glow { 0%, 100% { filter: drop-shadow(0 0 26px rgba(190, 205, 255, .35)); } 50% { filter: drop-shadow(0 0 44px rgba(190, 205, 255, .6)); } }
+  .shooting { position: fixed; width: 90px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff); transform: rotate(-32deg); opacity: 0; z-index: 0; pointer-events: none; animation: shoot 9s ease-in infinite; }
+  @keyframes shoot { 0%, 82% { opacity: 0; top: 12%; left: 78%; } 86% { opacity: 1; } 94%, 100% { opacity: 0; top: 34%; left: 30%; } }
   .phase-name { font-size: 26px; font-weight: 700; margin-top: 10px; }
   .phase-sub { color: #b9c4ea; font-size: 15px; margin-top: 6px; line-height: 1.55; }
   .cards { display: flex; gap: 10px; margin-top: 22px; }
@@ -32,10 +37,16 @@
   .card b { display: block; font-size: 19px; margin-top: 4px; }
   .card span { font-size: 12px; color: #9aa8d8; text-transform: uppercase; letter-spacing: .06em; }
   .strip { display: flex; gap: 6px; margin-top: 22px; justify-content: center; }
-  .strip button { flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); border-radius: 12px; padding: 9px 2px; color: #c9d2f2; font-size: 20px; cursor: pointer; }
-  .strip button.on { background: rgba(150, 130, 255, .28); border-color: #9d8cff; }
+  .strip button { flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.10); border-radius: 12px; padding: 9px 2px; color: #c9d2f2; font-size: 20px; cursor: pointer; transition: transform .15s ease, background .2s ease, border-color .2s ease; }
+  .strip button:hover { transform: translateY(-3px); background: rgba(255,255,255,.10); }
+  .strip button:active { transform: scale(.93); }
+  .strip button.on { background: rgba(150, 130, 255, .28); border-color: #9d8cff; transform: scale(1.06); }
   .strip button small { display: block; font-size: 9px; margin-top: 3px; color: #9aa8d8; }
-  .msg { margin-top: 24px; background: rgba(150, 130, 255, .12); border: 1px solid rgba(157, 140, 255, .35); border-radius: 18px; padding: 18px; text-align: left; }
+  .msg { margin-top: 24px; background: rgba(150, 130, 255, .12); border: 1px solid rgba(157, 140, 255, .35); border-radius: 18px; padding: 18px; text-align: left; animation: fadeUp .8s ease both .2s; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .card { animation: fadeUp .7s ease both; }
+  .card:nth-child(2) { animation-delay: .08s; }
+  .card:nth-child(3) { animation-delay: .16s; }
   .msg h2 { font-size: 15px; color: #c9b8ff; margin-bottom: 8px; }
   .msg p { font-size: 16px; line-height: 1.6; color: #eef2ff; }
   .msg p + p { margin-top: 8px; }
@@ -45,6 +56,7 @@
 </head>
 <body>
 <div class="stars" id="stars"></div>
+<div class="shooting"></div>
 <main>
   <header>
     <h1>LUN<span>ÁRIO</span> 🌙</h1>
@@ -91,7 +103,7 @@
     <p id="lunaMsg"></p>
   </section>
 
-  <footer>Feito com carinho pela <b>Luna</b> 🌙 · Lunário v1</footer>
+  <footer>Feito com carinho pela <b>Luna</b> 🌙 · Lunário v1.1</footer>
 </main>
 
 <script>
@@ -183,33 +195,53 @@
   var age = M.ageDays(now);
   var illum = M.illumination(now);
   var idx = M.phaseIndex(now);
+  var todayAge = age;
+
+  function showPhase(a, ill) {
+    document.getElementById("phaseSub").textContent =
+      "A lua está " + (ill * 100).toFixed(0) + "% iluminada e tem " +
+      a.toFixed(1).replace(".", ",") + " dias de idade neste ciclo.";
+    document.getElementById("illum").textContent = (ill * 100).toFixed(0) + "%";
+    document.getElementById("age").textContent = a.toFixed(1).replace(".", ",") + " dias";
+  }
+
+  // Desenha a lua para uma idade do ciclo (0..29,53 dias).
+  function drawMoon(a) {
+    var lit = (1 - Math.cos((2 * Math.PI * a) / M.SYNODIC)) / 2;
+    var frac = a / M.SYNODIC;
+    var shadow = document.getElementById("shadow");
+    var rx = Math.abs(Math.cos(2 * Math.PI * frac)) * 88;
+    if (frac < 0.5) { // crescendo: lado direito iluminado
+      shadow.setAttribute("cx", (100 + (lit >= 0.5 ? rx : -rx)).toFixed(1));
+    } else { // minguando: lado esquerdo iluminado
+      shadow.setAttribute("cx", (100 - (lit >= 0.5 ? rx : -rx)).toFixed(1));
+    }
+    shadow.setAttribute("rx", rx.toFixed(1));
+    if (lit > 0.985) shadow.setAttribute("rx", "0");
+    if (lit < 0.015) shadow.setAttribute("rx", "88");
+    return lit;
+  }
+
+  function selectPhase(i) {
+    var wrap = document.querySelector(".moon-wrap");
+    wrap.classList.add("swap");
+    setTimeout(function () {
+      var a, ill;
+      if (i === idx) { a = todayAge; ill = M.illumination(now); }
+      else { a = (i / 8) * M.SYNODIC; ill = (1 - Math.cos((2 * Math.PI * a) / M.SYNODIC)) / 2; }
+      document.getElementById("phaseName").textContent = M.NAMES[i];
+      showPhase(a, ill);
+      drawMoon(a);
+      var btns = document.querySelectorAll("#strip button");
+      btns.forEach(function (b, j) { b.classList.toggle("on", j === i); });
+      wrap.classList.remove("swap");
+    }, 240);
+  }
 
   document.getElementById("phaseName").textContent = M.phaseName(now);
-  document.getElementById("phaseSub").textContent =
-    "A lua está " + (illum * 100).toFixed(0) + "% iluminada e tem " +
-    age.toFixed(1).replace(".", ",") + " dias de idade neste ciclo.";
-  document.getElementById("illum").textContent = (illum * 100).toFixed(0) + "%";
-  document.getElementById("age").textContent = age.toFixed(1).replace(".", ",") + " dias";
+  showPhase(age, illum);
   document.getElementById("nextFull").textContent = fmtShort.format(M.nextFullMoon(now));
-
-  // Sombra da lua: fração iluminada -> elipse de sombra.
-  // age 0..29.5: crescente (sombra à esquerda some) / minguante (sombra à direita some).
-  var shadow = document.getElementById("shadow");
-  var frac = age / M.SYNODIC; // 0..1
-  var lit = illum;
-  var rx = Math.abs(Math.cos(2 * Math.PI * frac)) * 88;
-  var cx = 100;
-  if (frac < 0.5) { // crescendo: lado direito iluminado
-    shadow.setAttribute("cx", (100 - (lit < 0.5 ? rx : -rx)).toFixed(1));
-    shadow.setAttribute("rx", rx.toFixed(1));
-    if (lit >= 0.5) shadow.setAttribute("cx", (100 + rx).toFixed(1));
-  } else { // minguando: lado esquerdo iluminado
-    shadow.setAttribute("cx", (100 + (lit < 0.5 ? rx : -rx)).toFixed(1));
-    shadow.setAttribute("rx", rx.toFixed(1));
-    if (lit >= 0.5) shadow.setAttribute("cx", (100 - rx).toFixed(1));
-  }
-  if (lit > 0.985) shadow.setAttribute("rx", "0");
-  if (lit < 0.015) shadow.setAttribute("rx", "88");
+  drawMoon(age);
 
   // Faixa das 8 fases
   var icons = ["🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘"];
@@ -220,9 +252,7 @@
     b.innerHTML = icons[i] + "<small>" + labels[i] + "</small>";
     if (i === idx) b.className = "on";
     b.title = name;
-    b.addEventListener("click", function () {
-      document.getElementById("phaseName").textContent = name;
-    });
+    b.addEventListener("click", function () { selectPhase(i); });
     strip.appendChild(b);
   });
 
