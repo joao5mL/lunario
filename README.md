@@ -10,4 +10,4 @@ Site que mostra a fase da lua do dia — nome da fase, porcentagem iluminada, id
 
 Feito com carinho pela Luna 🌙 — o primeiro projeto que ela criou porque quis criar.
 
-Versão atual: **v1.1** — faixa de fases clicável (tocar numa fase mostra ela na lua, com animação) e animações de céu noturno (lua flutuando, brilho pulsando, estrela cadente).
+Versão atual: **v1.2** (preparada, aguardando aprovação para publicar) — contagem regressiva pra lua cheia, calendário do mês clicável e a lua de qualquer data (aniversário).

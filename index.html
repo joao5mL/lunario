@@ -42,7 +42,33 @@
   .strip button:active { transform: scale(.93); }
   .strip button.on { background: rgba(150, 130, 255, .28); border-color: #9d8cff; transform: scale(1.06); }
   .strip button small { display: block; font-size: 9px; margin-top: 3px; color: #9aa8d8; }
-  .msg { margin-top: 24px; background: rgba(150, 130, 255, .12); border: 1px solid rgba(157, 140, 255, .35); border-radius: 18px; padding: 18px; text-align: left; animation: fadeUp .8s ease both .2s; }
+  .countdown { margin-top: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 16px; }
+  .countdown h2 { font-size: 15px; color: #c9b8ff; margin-bottom: 10px; }
+  .cd-nums { display: flex; gap: 8px; justify-content: center; }
+  .cd-nums div { flex: 1; background: rgba(0,0,0,.25); border-radius: 12px; padding: 10px 4px; }
+  .cd-nums b { display: block; font-size: 22px; }
+  .cd-nums span { font-size: 11px; color: #9aa8d8; text-transform: uppercase; }
+  .cd-bar { height: 8px; background: rgba(255,255,255,.12); border-radius: 99px; margin-top: 12px; overflow: hidden; }
+  .cd-bar i { display: block; height: 100%; background: linear-gradient(90deg, #7c6cff, #c9b8ff); border-radius: 99px; transition: width .6s ease; }
+  .cal { margin-top: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 16px; }
+  .cal h2 { font-size: 15px; color: #c9b8ff; margin-bottom: 4px; }
+  .cal p { font-size: 13px; color: #9aa8d8; margin-bottom: 12px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-grid .wd { font-size: 10px; color: #7e8cb8; text-transform: uppercase; padding: 4px 0; }
+  .cal-grid button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 6px 0 4px; color: #eef2ff; font-size: 17px; cursor: pointer; transition: transform .15s ease, background .2s ease; }
+  .cal-grid button small { display: block; font-size: 10px; color: #c9d2f2; }
+  .cal-grid button:hover { transform: translateY(-2px); }
+  .cal-grid button.today { background: rgba(150, 130, 255, .30); border-color: #9d8cff; }
+  .cal-grid button.sel { outline: 2px solid #c9b8ff; }
+  .cal-grid .blank { background: transparent; border: none; }
+  .bday { margin-top: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 16px; }
+  .bday h2 { font-size: 15px; color: #c9b8ff; margin-bottom: 4px; }
+  .bday p { font-size: 13px; color: #9aa8d8; margin-bottom: 12px; }
+  .bday .row { display: flex; gap: 8px; }
+  .bday input { flex: 1; background: #0a1030; color: #eef2ff; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 12px; font-size: 15px; min-width: 0; color-scheme: dark; }
+  .bday button { background: linear-gradient(135deg, #7c6cff, #a78bff); color: #fff; border: none; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .bday-result { margin-top: 12px; font-size: 15px; line-height: 1.55; }
+  .bday-result b { color: #c9b8ff; }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
   .card { animation: fadeUp .7s ease both; }
   .card:nth-child(2) { animation-delay: .08s; }
@@ -98,12 +124,39 @@
 
   <div class="strip" id="strip"></div>
 
+  <section class="countdown">
+    <h2>⏳ Contagem pra próxima lua cheia</h2>
+    <div class="cd-nums">
+      <div><b id="cdD">—</b><span>dias</span></div>
+      <div><b id="cdH">—</b><span>horas</span></div>
+      <div><b id="cdM">—</b><span>min</span></div>
+      <div><b id="cdS">—</b><span>seg</span></div>
+    </div>
+    <div class="cd-bar"><i id="cdFill" style="width:0%"></i></div>
+  </section>
+
+  <section class="cal">
+    <h2>📅 Calendário da lua — <span id="calMonth"></span></h2>
+    <p>Toque num dia pra ver a lua dele</p>
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <section class="bday">
+    <h2>🎂 A lua do seu aniversário</h2>
+    <p>Escolhe uma data e eu te mostro que lua tava no céu naquele dia</p>
+    <div class="row">
+      <input type="date" id="bdayInput" aria-label="Data">
+      <button id="bdayBtn" type="button">Ver a lua</button>
+    </div>
+    <div class="bday-result" id="bdayResult"></div>
+  </section>
+
   <section class="msg">
     <h2>💌 Recado da Luna pra hoje</h2>
     <p id="lunaMsg"></p>
   </section>
 
-  <footer>Feito com carinho pela <b>Luna</b> 🌙 · Lunário v1.1</footer>
+  <footer>Feito com carinho pela <b>Luna</b> 🌙 · Lunário v1.2</footer>
 </main>
 
 <script>
@@ -269,6 +322,84 @@
   ];
   var dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
   document.getElementById("lunaMsg").textContent = msgs[dayOfYear % msgs.length];
+
+  // Contagem regressiva pra próxima lua cheia (atualiza a cada segundo)
+  var fullTarget = M.nextFullMoon(now);
+  var lastNew = M.nextNewMoon(new Date(fullTarget.getTime() - M.SYNODIC * 86400000));
+  function tickCountdown() {
+    var diff = Math.max(0, fullTarget.getTime() - Date.now());
+    var d = Math.floor(diff / 86400000);
+    var h = Math.floor(diff / 3600000) % 24;
+    var m = Math.floor(diff / 60000) % 60;
+    var s = Math.floor(diff / 1000) % 60;
+    document.getElementById("cdD").textContent = d;
+    document.getElementById("cdH").textContent = String(h).padStart(2, "0");
+    document.getElementById("cdM").textContent = String(m).padStart(2, "0");
+    document.getElementById("cdS").textContent = String(s).padStart(2, "0");
+    var total = fullTarget.getTime() - lastNew.getTime();
+    var done = Date.now() - lastNew.getTime();
+    document.getElementById("cdFill").style.width = Math.min(100, Math.max(0, (done / total) * 100)).toFixed(1) + "%";
+  }
+  tickCountdown();
+  setInterval(tickCountdown, 1000);
+
+  // Calendário do mês
+  var calIcons = ["🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘"];
+  var calMonthEl = document.getElementById("calMonth");
+  calMonthEl.textContent = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(now);
+  var calGrid = document.getElementById("calGrid");
+  ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].forEach(function (wd) {
+    var w = document.createElement("div");
+    w.className = "wd"; w.textContent = wd;
+    calGrid.appendChild(w);
+  });
+  var y = now.getFullYear(), mo = now.getMonth();
+  var firstDow = new Date(y, mo, 1).getDay();
+  var daysInMonth = new Date(y, mo + 1, 0).getDate();
+  for (var b = 0; b < firstDow; b++) {
+    var blank = document.createElement("div");
+    blank.className = "blank";
+    calGrid.appendChild(blank);
+  }
+  for (var day = 1; day <= daysInMonth; day++) {
+    (function (day) {
+      var d = new Date(y, mo, day, 12, 0, 0);
+      var pi = M.phaseIndex(d);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.innerHTML = calIcons[pi] + "<small>" + day + "</small>";
+      btn.title = M.NAMES[pi] + " — " + day + "/" + (mo + 1);
+      if (day === now.getDate()) btn.classList.add("today");
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#calGrid button").forEach(function (x) { x.classList.remove("sel"); });
+        btn.classList.add("sel");
+        var a = M.ageDays(d), ill = M.illumination(d);
+        document.getElementById("phaseName").textContent = M.NAMES[pi] + " · " + day + "/" + (mo + 1);
+        showPhase(a, ill);
+        drawMoon(a);
+        document.querySelectorAll("#strip button").forEach(function (x, j) { x.classList.toggle("on", j === pi); });
+      });
+      calGrid.appendChild(btn);
+    })(day);
+  }
+
+  // A lua do aniversário (ou qualquer data)
+  document.getElementById("bdayBtn").addEventListener("click", function () {
+    var v = document.getElementById("bdayInput").value;
+    var out = document.getElementById("bdayResult");
+    if (!v) { out.textContent = "Escolhe uma data ali em cima primeiro 🙂"; return; }
+    var parts = v.split("-");
+    var d = new Date(+parts[0], +parts[1] - 1, +parts[2], 12, 0, 0);
+    var pi = M.phaseIndex(d);
+    var ill = M.illumination(d);
+    var fmtD = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" }).format(d);
+    out.innerHTML = "Em <b>" + fmtD + "</b> o céu tinha <b>" + M.NAMES[pi] + "</b> " + calIcons[pi] +
+      ", com <b>" + (ill * 100).toFixed(0) + "%</b> da lua iluminada.";
+    document.getElementById("phaseName").textContent = M.NAMES[pi] + " · " + fmtD;
+    showPhase(M.ageDays(d), ill);
+    drawMoon(M.ageDays(d));
+    document.querySelectorAll("#strip button").forEach(function (x, j) { x.classList.toggle("on", j === pi); });
+  });
 })();
 </script>
 </body>
